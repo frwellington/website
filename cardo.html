@@ -1865,7 +1865,8 @@ ${d.closing || d.sign ? NL.closingHtml(d, src, ser, san) : ""}
   DAY: 92,   /* Gmail lets the seminary's account send to 100 addresses a day: each email counts the website's own address, and 5 are kept for Cardo's alert emails */
   async send(N) {
     const B = $("#nlBody"); B.innerHTML = `<div class="panel"><p class="hint">Loading the lists and this edition's deliveries…</p></div>`;
-    const tok = NL.sendTok = (NL.sendTok || 0) + 1, ED = NL.edId(), st = await syncInbox(); let info = null; try { const j = await svc({ action: "nlInfo", edition: ED }); if (j && j.ok) info = j; } catch (e) { }
+    const tok = NL.sendTok = (NL.sendTok || 0) + 1, ED = NL.edId();   /* both asked at the same time */
+    const [st, info] = await Promise.all([syncInbox(), svc({ action: "nlInfo", edition: ED }).then(j => j && j.ok ? j : null).catch(() => null)]);
     if (cur !== "newsletter" || NL.tab !== "send" || tok !== NL.sendTok || !document.body.contains(B)) return; NL.info = info;
     const S = NL.sel; S.mode = S.mode || "next"; S.pick = S.pick || {}; S.q = S.q || ""; S.inc = S.inc || {};
     const lists = (info && info.lists) || [], un = new Set(((info && info.unsub) || []).map(x => x.toLowerCase()));
