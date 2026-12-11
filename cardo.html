@@ -1230,7 +1230,9 @@ const V = {
     $("#subCsv").onclick = () => dl("rms-updates-list.csv", [["signed_up", "email", "interest", "language"], ...L.map(m => [m.at, m.email, m.topic || "Seminary updates", m.lang || ""])].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n"), "text/csv");
     $("#subRe").onclick = () => go("subs");
     if ($("#subAdd")) $("#subAdd").onclick = async () => { const r = await ask("Add to the updates list", "", [{ label: "Email" }, { label: "Interest", options: ["Seminary updates", "Gala tickets"], value: "Seminary updates" }, { label: "Language", options: ["en", "es", "pt", "it"], value: "en" }]);
-      if (!r) return; const j = await svc({ action: "entry", kind: "subscriber", op: "add", data: { email: r[0].trim(), topic: r[1], lang: r[2] } }); if (!j.ok) return toast(j.error === "email" ? "Please check the email" : svcErr(j.error)); log("Added " + r[0].trim() + " to the updates list"); toast("Added"); go("subs"); };
+      if (!r) return; const DUP = "Thank you! Your contact was already added to our platform.", em = r[0].trim();
+      if (L.some(m => m.email.trim().toLowerCase() === em.toLowerCase())) return toast(DUP);   /* never twice on the Updates list */
+      const j = await svc({ action: "entry", kind: "subscriber", op: "add", data: { email: em, topic: r[1], lang: r[2] } }); if (!j.ok) return toast(j.error === "dup" ? DUP : j.error === "email" ? "Please check the email" : svcErr(j.error)); log("Added " + r[0].trim() + " to the updates list"); toast("Added"); go("subs"); };
   },
 
   async bricks() {
