@@ -3423,10 +3423,32 @@ function ctLang() { const T = $("#ctape .ct-tape"); if (!T) return; const L = CT
 render();
 /* Links from The Chapel is Rising open the person: #priest=Name (the film), #sem=Name (his card), #fac=Name (formator) */
 (() => { let h = ""; try { h = decodeURIComponent(location.hash || ""); } catch (e) { } const m = h.match(/^#(priest|sem|fac)=(.+)$/); if (!m) return; const key = norm(m[2]);
-  const open = () => { if (m[1] === "priest") { const i = PL().findIndex(p => norm(p.name) === key); if (i >= 0) priestGo(i); }
+  const open = () => { if (m[1] === "priest") { const i = PL().findIndex(p => norm(p.name) === key); if (i < 0) return; const p = PL()[i];
+      if (isM(p)) { priestGo(i); return; }
+      /* the film starts only when its pictures are ready: wait for it (up to 40 s), then go to the priest */
+      $("#oReel")?.scrollIntoView({ block: "center" }); let n = 0; const wait = () => { const tr = $("#oTrack"); if (tr && tr.classList.contains("run") && $$(`#oTrack .ofr[data-p="${i}"]`).length || ++n > 130) priestGo(i); else setTimeout(wait, 300); }; setTimeout(wait, 300); }
     else if (m[1] === "sem") { const i = C.seminarians.findIndex(s => norm(s.name) === key); if (i >= 0) { document.getElementById("seminarians")?.scrollIntoView(); setTimeout(() => openSem(i), 300); } }
     else { const i = (C.faculty || []).findIndex(f => norm(f.name) === key); if (i >= 0) fmGo(i); } };
   if (document.readyState === "complete") setTimeout(open, 500); else addEventListener("load", () => setTimeout(open, 500)); })();
+/* From the newsletter: #video=YouTubeID&t=Title plays the video here; #unsubscribe takes the email off the newsletter */
+(() => { let h = ""; try { h = location.hash || ""; } catch (e) { }
+  const v = h.match(/^#video=([\w-]{11})(?:&t=(.*))?$/);
+  if (v) { let ti = ""; try { ti = decodeURIComponent(v[2] || ""); } catch (e) { } const k = (C.videos || []).find(x => x.id === v[1]);
+    const play = () => { document.getElementById("media")?.scrollIntoView(); openVideo({ id: v[1], title: (k && k.title) || ti || C.site.short || "Redemptoris Mater Seminary" }); };
+    if (document.readyState === "complete") setTimeout(play, 400); else addEventListener("load", () => setTimeout(play, 400)); return; }
+  if (!/^#unsubscribe/i.test(h)) return;
+  const WL = { en: { k: "Newsletter", h: "Unsubscribe", p: "Type your email and you will no longer receive the newsletter of Redemptoris Mater Seminary.", b: "Unsubscribe", ok: "Done. You will no longer receive our newsletter. God bless you!", bad: "Please enter a valid email.", err: "It was not possible to complete it now. Please write to us at seminary@rmsboston.org." },
+    es: { k: "Boletín", h: "Cancelar la suscripción", p: "Escriba su correo electrónico y ya no recibirá el boletín del Seminario Redemptoris Mater.", b: "Cancelar la suscripción", ok: "Listo. Ya no recibirá nuestro boletín. ¡Dios le bendiga!", bad: "Por favor, escriba un correo electrónico válido.", err: "No fue posible completarlo ahora. Escríbanos a seminary@rmsboston.org." },
+    pt: { k: "Boletim", h: "Cancelar a inscrição", p: "Digite seu e-mail e você não receberá mais o boletim do Seminário Redemptoris Mater.", b: "Cancelar a inscrição", ok: "Pronto. Você não receberá mais o nosso boletim. Deus o abençoe!", bad: "Por favor, digite um e-mail válido.", err: "Não foi possível concluir agora. Escreva-nos em seminary@rmsboston.org." },
+    it: { k: "Newsletter", h: "Annulla l'iscrizione", p: "Scriva la sua email e non riceverà più la newsletter del Seminario Redemptoris Mater.", b: "Annulla l'iscrizione", ok: "Fatto. Non riceverà più la nostra newsletter. Dio la benedica!", bad: "Per favore, scriva un'email valida.", err: "Non è stato possibile completare ora. Ci scriva a seminary@rmsboston.org." } };
+  const L = WL[lang] || WL.en;
+  const m = document.createElement("div"); m.className = "wcm open"; m.id = "unsm"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+  m.innerHTML = `<div class="wcbox" style="width:min(480px,100%)"><button class="mx" aria-label="Close">×</button><span class="kicker">${esc(L.k)}</span><h3>${esc(L.h)}</h3><p class="wcw">${esc(L.p)}</p><div class="wcg"><input id="unsE" type="email" autocomplete="email" placeholder="Email"></div><div class="wcf" style="justify-content:center"><button type="button" class="btn btn-gold" id="unsGo">${esc(L.b)}</button></div><p class="wcmsg" id="unsMsg"></p></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.querySelector(".mx").onclick = close; m.onclick = e => { if (e.target === m) close(); };
+  const go = async () => { const e = $("#unsE").value.trim(), msg = $("#unsMsg"); if (!okMail(e)) { $("#unsE").classList.add("bad"); msg.textContent = L.bad; return; } $("#unsE").classList.remove("bad");
+    const b = $("#unsGo"); b.disabled = true; let ok = false; try { const r = await fetch(C.way.mailEndpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ route: "unsub", email: e, lang }) }); let j = null; try { j = await r.json(); } catch (x) { } ok = r.ok && (!j || j.ok !== false); } catch (x) { ok = false; }
+    if (ok) { msg.textContent = L.ok; $("#unsE").disabled = true; b.style.display = "none"; setTimeout(close, 4000); } else { b.disabled = false; msg.textContent = L.err; } };
+  $("#unsGo").onclick = go; $("#unsE").addEventListener("keydown", e => { if (e.key === "Enter") go(); }); setTimeout(() => $("#unsE").focus(), 300); })();
 </script>
 <div class="zf" id="zf" role="dialog" aria-modal="true" aria-labelledby="zfTitle" hidden>
   <div class="zf-bg" data-zclose></div>

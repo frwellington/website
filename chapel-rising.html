@@ -1176,7 +1176,7 @@ body.zf-open .fab,body.sk-open .fab{display:none}
 </section>
 
 <!-- ================= BRICK ================= -->
-<section class="dark">
+<section class="dark" id="wall">
   <div class="wrap">
     <div class="sec-head rv">
       <p class="label" data-t="brick.1">Leave your mark</p>
@@ -1741,6 +1741,11 @@ body.zf-open .fab,body.sk-open .fab{display:none}
   document.querySelectorAll("[data-zeffy]").forEach(function(b){ b.addEventListener("click",function(e){ e.preventDefault(); var calc=b.getAttribute("data-zeffy")==="calc"; if(calc && Number((document.getElementById("amtInput")||{}).value)>20000 && window.rmsContact){ window.rmsContact("large"); return; } open(calc); }); });
   M.querySelectorAll("[data-zclose]").forEach(function(b){ b.addEventListener("click",close); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&!M.hidden) close(); });
+  /* Links from the newsletter: #give (where it is most needed), #give=framing … opens the same Zeffy pop-up; #brick goes to the wall */
+  window.rmsGiveTo=function(k){ if(!k||!SLUG[k]||k==="all"){ window.rmsZeffy(GEN,"",""); return; } window.rmsZeffy(SLUG[k],"","Your gift toward <b>"+esc(FUND[k])+"</b>."); };
+  (function(){ var h=""; try{ h=decodeURIComponent(location.hash||""); }catch(e){} var g=h.match(/^#give(?:=([a-z]+))?$/), b=/^#brick$/.test(h); if(!g&&!b) return;
+    var go=function(){ if(g){ var s=document.getElementById("give"); if(s) s.scrollIntoView(); window.rmsGiveTo(g[1]||"all"); } else { var w=document.getElementById("wall"); if(w){ w.scrollIntoView({behavior:"smooth"}); setTimeout(function(){ var n=document.getElementById("nameIn"); if(n) n.focus({preventScroll:true}); },900); } } };
+    if(document.readyState==="complete") setTimeout(go,500); else addEventListener("load",function(){ setTimeout(go,500); }); })();
 })();
 </script>
 <script>
