@@ -2916,7 +2916,7 @@ function aiSub(h) { if (h.kind === "priest") { const p = PL()[h.i]; return `${ro
 function aiPerson(h) {
   if (h.kind === "priest") { const p = PL()[h.i]; return { a: `<b>${esc(ttl(p.name))}</b><br>${esc(roleT(p.role))} · ${esc(p.church)}${p.role2 ? `<br>${esc(roleT(p.role2))} · ${esc(p.church2)}` : ""}<br><small>${esc(p.city)}</small>`, go: { label: t("prSee"), fn: () => priestGo(h.i) } }; }
   if (h.kind === "sem") { const s = C.seminarians[h.i]; return { a: `<b>${esc(s.name)}</b> — ${esc(s.origin)}<br>${esc(t("stage"))}: ${esc(stageName(s.stage))}<br>${esc(t("parish"))}: ${esc(s.parish)}`, go: { label: t("aiOpen"), fn: () => { $("#ai").classList.remove("open"); openSem(h.i); } } }; }
-  const f = C.faculty[h.i]; return { a: `<span style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:52px;height:52px;border-radius:50%;background:center/cover url('${img(f.photo)}');box-shadow:0 0 0 2px #e8cf8e"></span><span><b>${esc(ttl(f.name))}</b><br>${esc(tr(f.role))}</span></span>`, go: { id: "formHead" } };
+  const f = C.faculty[h.i]; return { a: `<span style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:52px;height:52px;border-radius:50%;background:center/cover url('${img(f.photo)}');box-shadow:0 0 0 2px #e8cf8e"></span><span><b>${esc(ttl(f.name))}</b><br>${esc(tr(f.role))}</span></span>`, go: { label: t("aiGo"), fn: () => { if (!fmGo(h.i)) document.getElementById("formHead")?.scrollIntoView({ behavior: "smooth" }); } } };
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".aiopt"); if (!b) return; const h = aiPeopleList().find(x => x.k === b.dataset.k); if (!h) return;
   b.parentNode.querySelectorAll(".aiopt").forEach(x => x.disabled = true); b.classList.add("on"); aiAdd(esc(h.kind === "priest" ? ttl(h.name) : h.name), "me");
@@ -2964,6 +2964,8 @@ function aiCampaign(n, words) {
 }
 function aiReply(q) {
   const n = norm(q), words = n.split(/\s+/).filter(Boolean);
+  /* "Tony" / "Fr. Tony" is how many people call the Rector, Very Rev. Antonio F. Medeiros */
+  if (words.includes("tony") || words.includes("toni")) words.push("antonio", "medeiros");
   { const camp = aiCampaign(n, words); if (camp) return camp; }
   { const town = aiTown(words); if (town) return town; const ch = aiChurch(words, n); if (ch && (ch.strong || !aiPeople(words))) return { a: ch.a }; }
   if (/\b(today|saint|readings?|liturg\w*|gospel|hoy|santo|lecturas?|evangelio|hoje|leituras?|evangelho|oggi|letture|vangelo|calendar|calendario)\b/.test(n)) {
@@ -3340,9 +3342,11 @@ function reelTo(i, done) {
 }
 function reelGo() { const T = $("#oTrack"); if (!T || T.dataset.parked == null) return; const D = +T.dataset.dur || 120, W = T.scrollWidth / 2; let x = +T.dataset.parked; while (x > 0) x -= W; while (x <= -W) x += W;
   delete T.dataset.parked; T.style.transition = ""; T.style.transform = ""; T.style.animation = ""; T.style.animationDuration = D + "s"; T.style.animationDelay = (-(-x / W) * D).toFixed(2) + "s"; }
+/* A formator: bring his photo to the middle of the screen and open his card */
+function fmGo(fi) { const el = $(`#formators .fm[data-f="${fi}"]`); if (!el) return false; $("#ai").classList.remove("open"); el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => fmShow(fi, el), 900); return true; }
 function priestGo(i) {
   $("#ai").classList.remove("open"); const p = PL()[i]; if (!p) return;
-  if (isM(p) && isForm(p)) { const f = $("#formHead") || $("#formation"); if (f) f.scrollIntoView({ behavior: "smooth" }); return; }
+  if (isM(p) && isForm(p)) { const last = ntok(p.name).pop(), fi = (C.faculty || []).findIndex(f => ntok(f.name).pop() === last); if (fi >= 0 && fmGo(fi)) return; const f = $("#formHead") || $("#formation"); if (f) f.scrollIntoView({ behavior: "smooth" }); return; }
   if (isM(p)) { const c = $(`#pMis .pm[data-p="${i}"]`); if (c) { const card = c.closest(".pmc"); card.scrollIntoView({ behavior: "smooth", block: "center" }); card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); } return; }
   $("#oReel").scrollIntoView({ behavior: "smooth", block: "center" }); let n = 0;
   const fallback = () => { const el = $(`#pOut .pm[data-p="${i}"]`); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => prShow(i, el), 900); } };
@@ -3417,6 +3421,12 @@ function ctLang() { const T = $("#ctape .ct-tape"); if (!T) return; const L = CT
   set(0); setTimeout(cycle, 2600);
 })();
 render();
+/* Links from The Chapel is Rising open the person: #priest=Name (the film), #sem=Name (his card), #fac=Name (formator) */
+(() => { let h = ""; try { h = decodeURIComponent(location.hash || ""); } catch (e) { } const m = h.match(/^#(priest|sem|fac)=(.+)$/); if (!m) return; const key = norm(m[2]);
+  const open = () => { if (m[1] === "priest") { const i = PL().findIndex(p => norm(p.name) === key); if (i >= 0) priestGo(i); }
+    else if (m[1] === "sem") { const i = C.seminarians.findIndex(s => norm(s.name) === key); if (i >= 0) { document.getElementById("seminarians")?.scrollIntoView(); setTimeout(() => openSem(i), 300); } }
+    else { const i = (C.faculty || []).findIndex(f => norm(f.name) === key); if (i >= 0) fmGo(i); } };
+  if (document.readyState === "complete") setTimeout(open, 500); else addEventListener("load", () => setTimeout(open, 500)); })();
 </script>
 <div class="zf" id="zf" role="dialog" aria-modal="true" aria-labelledby="zfTitle" hidden>
   <div class="zf-bg" data-zclose></div>
